@@ -10,7 +10,7 @@
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
     <RunicDynamicDataVersion Condition="'$(RunicDynamicDataVersion)' == ''">0.0.0-unset</RunicDynamicDataVersion>
-    <ReactiveUIPrimitivesVersion Condition="'$(ReactiveUIPrimitivesVersion)' == ''">9.0.0</ReactiveUIPrimitivesVersion>
+    <ReactiveUIPrimitivesVersion Condition="'$(ReactiveUIPrimitivesVersion)' == ''">10.4.0</ReactiveUIPrimitivesVersion>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Acceptance.cs" Link="Acceptance.cs" />

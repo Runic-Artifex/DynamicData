@@ -22,6 +22,10 @@ FLAVORS = (
     ("Reactive", "RunicArtifex.DynamicData.Reactive", "ReactiveUI.Primitives.Reactive"),
 )
 NUGET_ORG = "https://api.nuget.org/v3/index.json"
+# The library targets of both packages; each consumer is built, run (managed) or published (NativeAOT) for each.
+FRAMEWORKS = ("net10.0", "net11.0")
+# The shipping ReactiveUI.Primitives cohort (src/Directory.Build.props).
+PRIMITIVES_VERSION = "10.4.0"
 
 
 def digest(path: Path) -> str:
@@ -89,14 +93,14 @@ def inspect_package(path: Path, expected_id: str, version: str) -> str:
     repository = metadata.find("n:metadata/n:repository", NUGET_NAMESPACE)
     if actual_id != expected_id or actual_version != version:
         raise ValueError(f"Unexpected package identity in {path.name}: {actual_id} {actual_version}")
-    if frameworks != {"net10.0"}:
-        raise ValueError(f"{path.name} must contain only a net10.0 library, found {sorted(frameworks)}")
+    if frameworks != set(FRAMEWORKS):
+        raise ValueError(f"{path.name} must contain exactly the {', '.join(FRAMEWORKS)} libraries, found {sorted(frameworks)}")
     if repository is None or repository.get("url") != "https://github.com/Runic-Artifex/DynamicData" or not repository.get("commit"):
         raise ValueError(f"{path.name} has no Runic repository commit provenance")
     return repository.get("commit")
 
 
-def verify_graph(project: Path, package: str, version: str, primitives: str, reactive: bool, asset: Path) -> None:
+def verify_graph(project: Path, framework: str, package: str, version: str, primitives: str, reactive: bool, asset: Path) -> None:
     assets = json.loads((project.parent / "obj" / "project.assets.json").read_text())
     libraries = {identity.rsplit("/", 1)[0].casefold(): (identity.rsplit("/", 1)[1], library) for identity, library in assets["libraries"].items()}
     forbidden = {
@@ -112,16 +116,19 @@ def verify_graph(project: Path, package: str, version: str, primitives: str, rea
     primitives_version, primitives_library = libraries.get(primitives.casefold(), (None, {}))
     if restored_version != version or restored.get("type") != "package" or restored.get("sha512") != expected_sha512:
         raise ValueError(f"{project} did not restore the exact verified {package}/{version} bytes")
-    if primitives_version != "9.0.0" or primitives_library.get("type") != "package":
-        raise ValueError(f"{project} did not restore the shipping {primitives}/9.0.0 cohort")
+    if primitives_version != PRIMITIVES_VERSION or primitives_library.get("type") != "package":
+        raise ValueError(f"{project} did not restore the shipping {primitives}/{PRIMITIVES_VERSION} cohort")
     if forbidden & set(libraries):
         raise ValueError(f"Wrong package graph for {project}: {sorted(forbidden & set(libraries))}")
     projects = [name for name, (_, library) in libraries.items() if library.get("type") == "project"]
     if projects:
         raise ValueError(f"{project} resolved project inputs instead of packages: {projects}")
-    target = assets["targets"].get("net10.0", {})
+    # A NativeAOT restore adds the runtime-specific target "<framework>/<rid>" beside the framework itself.
+    if {target.split("/", 1)[0] for target in assets["targets"]} != {framework}:
+        raise ValueError(f"{project} restored {sorted(assets['targets'])} instead of only {framework}")
+    target = assets["targets"][framework]
     if f"{package}/{version}" not in target:
-        raise ValueError(f"{project} did not restore {package}/{version}")
+        raise ValueError(f"{project} did not restore {package}/{version} for {framework}")
     project_file = project.read_text()
     if "ProjectReference" in project_file:
         raise ValueError(f"{project} must consume the package, not a project reference")
@@ -189,34 +196,34 @@ def main() -> None:
     report["expected_source_commit"] = args.expected_source_commit
     report["nuget_config"] = str(config)
     report_path.write_text(json.dumps(report, indent=2) + "\n")
-    versions = ("9.0.0",)
-    for primitives_version in versions:
+    for framework in FRAMEWORKS:
         for flavor, package, primitives in FLAVORS:
             project = ACCEPTANCE / f"{flavor}Consumer" / f"{flavor}Consumer.csproj"
-            prefix = f"{args.mode}-{flavor}-{primitives_version}"
+            prefix = f"{args.mode}-{flavor}-{framework}-{PRIMITIVES_VERSION}"
             restore = ["dotnet", "restore", project, "--configfile", config,
                        "-p:RestorePackagesPath=" + str(OUTPUT / "packages"), "-p:RunicDynamicDataVersion=" + args.version,
-                       "-p:ReactiveUIPrimitivesVersion=" + primitives_version, "-p:RestoreIgnoreFailedSources=false"]
-            common = ["-c", "Release", "--no-restore", "-m:2", "-warnaserror",
-                      "-p:RunicDynamicDataVersion=" + args.version, "-p:ReactiveUIPrimitivesVersion=" + primitives_version,
+                       "-p:ReactiveUIPrimitivesVersion=" + PRIMITIVES_VERSION, "-p:RestoreIgnoreFailedSources=false",
+                       "-p:TargetFramework=" + framework]
+            common = ["-c", "Release", "--no-restore", "-m:2", "-warnaserror", "-p:TargetFramework=" + framework,
+                      "-p:RunicDynamicDataVersion=" + args.version, "-p:ReactiveUIPrimitivesVersion=" + PRIMITIVES_VERSION,
                       "-p:BuildInParallel=false", "-p:EnableTrimAnalyzer=true", "-p:EnableAotAnalyzer=true",
                       "-p:TreatWarningsAsErrors=true", "-p:TrimmerSingleWarn=false"]
             if args.mode == "native":
                 restore.extend(["--runtime", args.rid, "-p:PublishAot=true"])
             run(restore, OUTPUT / f"{prefix}.restore.log")
             asset = next(item["path"] for item in assets if item["id"] == package)
-            verify_graph(project, package, args.version, primitives, flavor == "Reactive", Path(asset))
+            verify_graph(project, framework, package, args.version, primitives, flavor == "Reactive", Path(asset))
             if args.mode == "managed":
                 run(["dotnet", "build", project, *common], OUTPUT / f"{prefix}.build.log")
-                executable = project.parent / "bin" / "Release" / "net10.0" / f"{flavor}Consumer.dll"
+                executable = project.parent / "bin" / "Release" / framework / f"{flavor}Consumer.dll"
                 run(["dotnet", executable], OUTPUT / f"{prefix}.run.log")
             else:
-                publish = OUTPUT / "native" / flavor
+                publish = OUTPUT / "native" / framework / flavor
                 run(["dotnet", "publish", project, *common, "-r", args.rid, "--self-contained", "true", "-o", publish,
                      "-p:PublishTrimmed=true", "-p:TrimMode=full", "-p:PublishAot=true", "-p:IlcSingleThreaded=true"], OUTPUT / f"{prefix}.publish.log")
                 executable = publish / (f"{flavor}Consumer.exe" if args.rid.startswith("win-") else f"{flavor}Consumer")
                 run([str(executable)], OUTPUT / f"{prefix}.run.log")
-            report["checks"].append({"name": prefix, "package": package, "primitives": primitives, "passed": True})
+            report["checks"].append({"name": prefix, "package": package, "framework": framework, "primitives": primitives, "passed": True})
             report_path.write_text(json.dumps(report, indent=2) + "\n")
     report["completed"] = True
     report_path.write_text(json.dumps(report, indent=2) + "\n")

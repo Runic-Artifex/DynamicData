@@ -7,7 +7,7 @@
     <IsPackable>false</IsPackable>
     <IsAotCompatible>true</IsAotCompatible>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
-    <ReactiveUIPrimitivesVersion Condition="'$(ReactiveUIPrimitivesVersion)' == ''">9.0.0</ReactiveUIPrimitivesVersion>
+    <ReactiveUIPrimitivesVersion Condition="'$(ReactiveUIPrimitivesVersion)' == ''">10.4.0</ReactiveUIPrimitivesVersion>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Consumer.cs" Link="Consumer.cs" />

@@ -20,7 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        primitives: ['8.4.0', '9.0.0']
+        # The shipped floor. Add the newest 10.x patch as a second leg (and to the release guard) once D038 allows it.
+        primitives: ['10.4.0']
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -31,34 +32,51 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         env:
-          # A job-owned root, so `dotnet` is the locked .NET 10 host rather than a newer one the image preinstalls.
+          # A job-owned root, so `dotnet` is the locked host rather than a newer one the image preinstalls.
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
+          # global.json selects SDK 11.0.100; SDK 10.0.404 only brings the .NET 10.0.15 runtime the net10.0 builds run on.
+          dotnet-version: 10.0.404
           global-json-file: global.json
+      - name: Check the .NET SDK and runtimes
+        shell: bash
+        run: bash eng/ci/check-dotnet.sh
       - name: Test upstream maintenance fixtures
-        if: runner.os == 'Linux' && matrix.primitives == '9.0.0'
+        if: runner.os == 'Linux' && matrix.primitives == '10.4.0'
         shell: bash
         run: |
           node eng/upstream/test-collect-inventory.mjs
           node eng/upstream/test-prepare-review.mjs
           node eng/upstream/test-review-issue.mjs
-      - name: Build .NET 10
+      - name: Build net10.0 and net11.0
         id: build
         run: dotnet build src/DynamicData.sln -c Release -p:ReactiveUIPrimitivesVersion=${{ matrix.primitives }}
-      - name: Test Primitives flavor
+      - name: Test Primitives flavor (net10.0)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          New-Item -ItemType Directory -Force artifacts/tests/primitives | Out-Null
-          dotnet src/DynamicData.Tests/bin/Release/net10.0/DynamicData.Tests.dll --maximum-parallel-tests 8 --results-directory artifacts/tests/primitives 2>&1 | Tee-Object artifacts/tests/primitives/console.log
+          New-Item -ItemType Directory -Force artifacts/tests/primitives-net10.0 | Out-Null
+          dotnet src/DynamicData.Tests/bin/Release/net10.0/DynamicData.Tests.dll --maximum-parallel-tests 8 --results-directory artifacts/tests/primitives-net10.0 2>&1 | Tee-Object artifacts/tests/primitives-net10.0/console.log
           exit $LASTEXITCODE
-      - name: Test System.Reactive flavor
+      - name: Test System.Reactive flavor (net10.0)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          New-Item -ItemType Directory -Force artifacts/tests/reactive | Out-Null
-          dotnet src/DynamicData.Reactive.Tests/bin/Release/net10.0/DynamicData.Reactive.Tests.dll --maximum-parallel-tests 8 --results-directory artifacts/tests/reactive 2>&1 | Tee-Object artifacts/tests/reactive/console.log
+          New-Item -ItemType Directory -Force artifacts/tests/reactive-net10.0 | Out-Null
+          dotnet src/DynamicData.Reactive.Tests/bin/Release/net10.0/DynamicData.Reactive.Tests.dll --maximum-parallel-tests 8 --results-directory artifacts/tests/reactive-net10.0 2>&1 | Tee-Object artifacts/tests/reactive-net10.0/console.log
+          exit $LASTEXITCODE
+      - name: Test Primitives flavor (net11.0)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          New-Item -ItemType Directory -Force artifacts/tests/primitives-net11.0 | Out-Null
+          dotnet src/DynamicData.Tests/bin/Release/net11.0/DynamicData.Tests.dll --maximum-parallel-tests 8 --results-directory artifacts/tests/primitives-net11.0 2>&1 | Tee-Object artifacts/tests/primitives-net11.0/console.log
+          exit $LASTEXITCODE
+      - name: Test System.Reactive flavor (net11.0)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          New-Item -ItemType Directory -Force artifacts/tests/reactive-net11.0 | Out-Null
+          dotnet src/DynamicData.Reactive.Tests/bin/Release/net11.0/DynamicData.Reactive.Tests.dll --maximum-parallel-tests 8 --results-directory artifacts/tests/reactive-net11.0 2>&1 | Tee-Object artifacts/tests/reactive-net11.0/console.log
           exit $LASTEXITCODE
       - name: Pack current Primitives packages
-        if: matrix.primitives == '9.0.0'
+        if: matrix.primitives == '10.4.0'
         run: dotnet pack src/DynamicData.sln -c Release --no-build -o artifacts/packages
       - name: Upload tests and packages
         id: upload
@@ -100,13 +118,13 @@ jobs:
               throw "Artifact content differs: $relative"
             }
           }
-          foreach ($flavor in @('primitives', 'reactive')) {
+          foreach ($flavor in @('primitives-net10.0', 'reactive-net10.0', 'primitives-net11.0', 'reactive-net11.0')) {
             $log = Join-Path $download "tests/$flavor/console.log"
             if (!(Test-Path -LiteralPath $log) -or (Get-Item -LiteralPath $log).Length -eq 0) {
               throw "Missing test output for $flavor."
             }
           }
-          if ($env:PRIMITIVES_VERSION -eq '9.0.0') {
+          if ($env:PRIMITIVES_VERSION -eq '10.4.0') {
             foreach ($id in @('RunicArtifex.DynamicData', 'RunicArtifex.DynamicData.Reactive')) {
               $packages = @(Get-ChildItem (Join-Path $download packages) -Filter "$id.*.nupkg" |
                 Where-Object { $id -ne 'RunicArtifex.DynamicData' -or $_.Name -notlike 'RunicArtifex.DynamicData.Reactive.*' })
@@ -131,14 +149,19 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         env:
-          # A job-owned root, so `dotnet` is the locked .NET 10 host rather than a newer one the image preinstalls.
+          # A job-owned root, so `dotnet` is the locked host rather than a newer one the image preinstalls.
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
+          # global.json selects SDK 11.0.100; SDK 10.0.404 only brings the .NET 10.0.15 runtime the net10.0 builds run on.
+          dotnet-version: 10.0.404
           global-json-file: global.json
-      - name: Download the matching 9.0 package pair
+      - name: Check the .NET SDK and runtimes
+        shell: bash
+        run: bash eng/ci/check-dotnet.sh
+      - name: Download the matching 10.4 package pair
         uses: ./.github/actions/download-artifact
         with:
-          name: dynamicdata-${{ matrix.os }}-9.0.0
+          name: dynamicdata-${{ matrix.os }}-10.4.0
           path: artifacts/input
           digest-mismatch: error
       - name: Run managed packaged application acceptance
@@ -184,20 +207,25 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         env:
-          # A job-owned root, so `dotnet` is the locked .NET 10 host rather than a newer one the image preinstalls.
+          # A job-owned root, so `dotnet` is the locked host rather than a newer one the image preinstalls.
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
+          # global.json selects SDK 11.0.100; SDK 10.0.404 only brings the .NET 10.0.15 runtime the net10.0 builds run on.
+          dotnet-version: 10.0.404
           global-json-file: global.json
+      - name: Check the .NET SDK and runtimes
+        shell: bash
+        run: bash eng/ci/check-dotnet.sh
       - name: Check native toolchain and space
         shell: bash
         run: |
           df -h . "${TMPDIR:-/tmp}"
           clang --version
           pkg-config --modversion zlib
-      - name: Download the matching Linux 9.0 package pair
+      - name: Download the matching Linux 10.4 package pair
         uses: ./.github/actions/download-artifact
         with:
-          name: dynamicdata-ubuntu-latest-9.0.0
+          name: dynamicdata-ubuntu-latest-10.4.0
           path: artifacts/input
           digest-mismatch: error
       - name: Run NativeAOT packaged application acceptance

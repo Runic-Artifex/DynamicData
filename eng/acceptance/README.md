@@ -47,7 +47,7 @@ object through several disposal branches.
 
 For a published release, the command fetches the two named GitHub release assets itself, stores them in
 `artifacts/acceptance/release-assets/<version>`, verifies their SHA-256 values,
-checks their branded identity, `.NET 10` contents and embedded Runic repository
+checks their branded identity, `net10.0` and `net11.0` contents and embedded Runic repository
 commit, then requires that both embedded commits match the supplied expected
 source commit before restoring from that local feed. It rejects upstream and
 opposite-flavor DynamicData packages in the resolved graph.
@@ -62,10 +62,10 @@ Use the release tag, version and hashes copied from the immutable GitHub release
 record. The same packages are on nuget.org, but nuget.org adds its repository
 signature, so its copies have different hashes; the GitHub release assets are the
 reference bytes for this gate. The published packages declare the shipping `ReactiveUI.Primitives`
-`9.0.0` cohort, so packaged managed and native acceptance each run that cohort
-in both flavors. DynamicData's source CI separately establishes the `8.4.0`
-and `9.0.0` source compatibility matrix. This gate must never force a package
-downgrade or suppress `NU1605` merely to call it packaged `8.4.0` support.
+`10.4.0` cohort, so packaged managed and native acceptance each run that cohort
+in both flavors, for a `net10.0` and a `net11.0` consumer. This gate must never
+force a package downgrade or suppress `NU1605` to claim support for an older
+Primitives generation.
 Native mode uses a matching host RID.
 
 ```sh
@@ -102,7 +102,7 @@ the mode-specific `artifacts/acceptance/results-managed.json` or
 `results-native-<rid>.json`. A completed report is written only after both
 flavors pass; a failed rerun leaves `completed: false`. A release package can declare a stricter
 minimum Primitives dependency than a source compatibility matrix: in that case
-the `8.4.0` managed restore must fail visibly rather than being reported as
+an older Primitives restore must fail visibly rather than being reported as
 packaged compatibility. Native success covers these three paths only; it does
 not establish NativeAOT support for every DynamicData operator, model or
 platform.

@@ -36,13 +36,20 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         env:
-          # A job-owned root, so `dotnet` is the locked .NET 10 host rather than a newer one the image preinstalls.
+          # A job-owned root, so `dotnet` is the locked host rather than a newer one the image preinstalls.
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
+          # global.json selects SDK 11.0.100; SDK 10.0.404 only brings the .NET 10.0.15 runtime the net10.0 builds run on.
+          dotnet-version: 10.0.404
           global-json-file: global.json
+      - name: Check the .NET SDK and runtimes
+        shell: bash
+        run: bash eng/ci/check-dotnet.sh
       - run: dotnet build src/DynamicData.sln -c Release
       - run: dotnet src/DynamicData.Tests/bin/Release/net10.0/DynamicData.Tests.dll --maximum-parallel-tests 8
       - run: dotnet src/DynamicData.Reactive.Tests/bin/Release/net10.0/DynamicData.Reactive.Tests.dll --maximum-parallel-tests 8
+      - run: dotnet src/DynamicData.Tests/bin/Release/net11.0/DynamicData.Tests.dll --maximum-parallel-tests 8
+      - run: dotnet src/DynamicData.Reactive.Tests/bin/Release/net11.0/DynamicData.Reactive.Tests.dll --maximum-parallel-tests 8
       - run: dotnet pack src/DynamicData.sln -c Release --no-build -o artifacts/packages
       - name: Validate the pair and check the GitHub release without creating it
         env:
@@ -121,7 +128,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         env:
-          # A job-owned root, so `dotnet` is the locked .NET 10 host rather than a newer one the image preinstalls.
+          # A job-owned root, so `dotnet` is the locked host rather than a newer one the image preinstalls.
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           global-json-file: global.json

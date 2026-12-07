@@ -1,8 +1,8 @@
-# Runic DynamicData (.NET 10)
+# Runic DynamicData (.NET 10 and .NET 11)
 
 This Runic-Artifex fork starts from [PR #1116](https://github.com/reactivemarbles/DynamicData/pull/1116)
-and includes the newer upstream operator fixes. It targets .NET 10 and current
-ReactiveUI Primitives, with compatibility checks for ReactiveUI 25's Primitives 8.4.
+and includes the newer upstream operator fixes. It targets .NET 10 and .NET 11 and
+ReactiveUI Primitives 10.4 or later, the generation ReactiveUI 28 uses.
 The namespaces and assembly names remain `DynamicData` and `DynamicData.Reactive`;
 the NuGet IDs are `RunicArtifex.DynamicData` and `RunicArtifex.DynamicData.Reactive`.
 Earlier previews, published only as GitHub release assets, used the IDs

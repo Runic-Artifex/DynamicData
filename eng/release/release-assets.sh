@@ -7,7 +7,9 @@ set -euo pipefail
 
 readonly PACKAGE_ID='RunicArtifex.DynamicData'
 readonly REACTIVE_PACKAGE_ID='RunicArtifex.DynamicData.Reactive'
-readonly DEFAULT_PRIMITIVES_VERSION='9.0.0'
+readonly DEFAULT_PRIMITIVES_VERSION='10.4.0'
+# The library target frameworks every package must contain, each with one dependency group.
+readonly LIBRARY_FRAMEWORKS='net10.0 net11.0'
 readonly BUILD_WORKFLOW_PATH='.github/workflows/ci-build.yml'
 readonly GH_BIN="${GH_BIN:-gh}"
 readonly DOTNET_BIN="${DOTNET_BIN:-dotnet}"
@@ -74,12 +76,13 @@ validate_nuspec() {
   local expected_sha="$6"
   local assembly_name="$7"
 
-  python3 - "$package" "$package_id" "$expected_version" "$expected_repository" "$expected_sha" "$dependency_id" "$DEFAULT_PRIMITIVES_VERSION" "$assembly_name" 'LICENSE' <<'PY'
+  python3 - "$package" "$package_id" "$expected_version" "$expected_repository" "$expected_sha" "$dependency_id" "$DEFAULT_PRIMITIVES_VERSION" "$assembly_name" 'LICENSE' "$LIBRARY_FRAMEWORKS" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
 
-path, package_id, version, repository, sha, dependency_id, dependency_version, assembly_name, license_path = sys.argv[1:]
+path, package_id, version, repository, sha, dependency_id, dependency_version, assembly_name, license_path, frameworks_text = sys.argv[1:]
+frameworks = sorted(frameworks_text.split())
 
 try:
     package = zipfile.ZipFile(path)
@@ -92,8 +95,7 @@ required_entries = {
     'README.md',
     'logo.png',
     'LICENSE/LICENSE',
-    f'lib/net10.0/{assembly_name}.dll',
-    f'lib/net10.0/{assembly_name}.xml',
+    *(f'lib/{framework}/{assembly_name}.{extension}' for framework in frameworks for extension in ('dll', 'xml')),
 }
 missing_entries = sorted(required_entries - set(package.namelist()))
 if missing_entries:
@@ -106,8 +108,8 @@ library_frameworks = {
     for entry in package.namelist()
     if entry.startswith('lib/') and len(entry.split('/')) >= 3 and not entry.endswith('/')
 }
-if library_frameworks != {'net10.0'}:
-    raise SystemExit(f"package library target frameworks are not exactly net10.0: {', '.join(sorted(library_frameworks))}")
+if library_frameworks != set(frameworks):
+    raise SystemExit(f"package library target frameworks are not exactly {', '.join(frameworks)}: {', '.join(sorted(library_frameworks))}")
 try:
     with open(license_path, 'rb') as expected_license:
         if package.read('LICENSE/LICENSE') != expected_license.read():
@@ -166,17 +168,18 @@ if repository_element.get('commit') != sha:
 
 dependencies = one(metadata, 'dependencies')
 groups = [child for child in dependencies if local_name(child) == 'group']
-if len(groups) != 1 or groups[0].get('targetFramework') != 'net10.0':
-    raise SystemExit('package must contain exactly one net10.0 dependency group')
+if sorted(group.get('targetFramework') or '' for group in groups) != frameworks:
+    raise SystemExit(f"package must contain exactly one dependency group for each of {', '.join(frameworks)}")
 
-entries = [child for child in groups[0] if local_name(child) == 'dependency']
-if len(entries) != 1:
-    raise SystemExit('package must contain exactly one runtime dependency')
-entry = entries[0]
-if entry.get('id') != dependency_id:
-    raise SystemExit(f'package dependency is not {dependency_id}')
-if entry.get('version') != dependency_version:
-    raise SystemExit(f'package dependency version is not {dependency_version}')
+for group in groups:
+    entries = [child for child in group if local_name(child) == 'dependency']
+    if len(entries) != 1:
+        raise SystemExit(f"package must contain exactly one runtime dependency for {group.get('targetFramework')}")
+    entry = entries[0]
+    if entry.get('id') != dependency_id:
+        raise SystemExit(f'package dependency is not {dependency_id}')
+    if entry.get('version') != dependency_version:
+        raise SystemExit(f'package dependency version is not {dependency_version}')
 PY
 }
 
@@ -375,11 +378,11 @@ import json
 import sys
 
 path = sys.argv[1]
+# Keep in step with the build job's os x primitives matrix in ci-build.yml.
 expected = {
-    'build (ubuntu-latest, 8.4.0)',
-    'build (ubuntu-latest, 9.0.0)',
-    'build (windows-latest, 8.4.0)',
-    'build (windows-latest, 9.0.0)',
+    f'build ({os}, {primitives})'
+    for os in ('ubuntu-latest', 'windows-latest')
+    for primitives in ('10.4.0',)
 }
 try:
     pages = json.load(open(path, encoding='utf-8'))

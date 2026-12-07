@@ -54,7 +54,7 @@ package_version = os.environ['PACKAGE_VERSION']
 stage = os.environ['STAGE']
 destination = os.environ['DESTINATION']
 assembly = 'DynamicData.Reactive' if package_id.endswith('.Reactive') else 'DynamicData'
-for entry in ('README.md', 'logo.png', f'lib/net10.0/{assembly}.dll', f'lib/net10.0/{assembly}.xml'):
+for entry in ('README.md', 'logo.png', *(f'lib/{framework}/{assembly}.{extension}' for framework in ('net10.0', 'net11.0') for extension in ('dll', 'xml'))):
     path = os.path.join(stage, entry)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'wb') as output:
@@ -104,6 +104,26 @@ with zipfile.ZipFile(path) as source, tempfile.NamedTemporaryFile(delete=False) 
             if item.filename != entry:
                 output.writestr(item, source.read(item))
         output.writestr(entry, b'wrong')
+os.replace(temporary_path, path)
+PY
+}
+
+remove_package_entry() {
+  local package="$1"
+  local entry="$2"
+  PACKAGE_PATH="$package" PACKAGE_ENTRY="$entry" python3 - <<'PY'
+import os
+import tempfile
+import zipfile
+
+path = os.environ['PACKAGE_PATH']
+entry = os.environ['PACKAGE_ENTRY']
+with zipfile.ZipFile(path) as source, tempfile.NamedTemporaryFile(delete=False) as temporary:
+    temporary_path = temporary.name
+    with zipfile.ZipFile(temporary, 'w') as output:
+        for item in source.infolist():
+            if item.filename != entry:
+                output.writestr(item, source.read(item))
 os.replace(temporary_path, path)
 PY
 }
@@ -170,6 +190,16 @@ wrong_target="$scratch/wrong-target"
 make_pair "$wrong_target"
 append_package_entry "$wrong_target/RunicArtifex.DynamicData.$version.nupkg" 'lib/net9.0/DynamicData.dll'
 expect_failure 'additional library target' validate "$wrong_target"
+
+net10_only_dependencies="$scratch/net10-only-dependencies"
+sed -e '/<group targetFramework="net11.0">/,/<\/group>/d' "$fixtures/RunicArtifex.DynamicData.nuspec" >"$scratch/net10-only.nuspec"
+make_pair "$net10_only_dependencies" "$scratch/net10-only.nuspec"
+expect_failure_with 'missing net11.0 dependency group' 'exactly one dependency group for each of net10.0, net11.0' validate "$net10_only_dependencies"
+
+missing_target="$scratch/missing-target"
+make_pair "$missing_target"
+remove_package_entry "$missing_target/RunicArtifex.DynamicData.$version.nupkg" 'lib/net11.0/DynamicData.dll'
+expect_failure_with 'missing net11.0 library' 'lib/net11.0/DynamicData.dll' validate "$missing_target"
 
 wrong_license_payload="$scratch/wrong-license-payload"
 make_pair "$wrong_license_payload"

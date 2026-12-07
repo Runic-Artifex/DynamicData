@@ -1,6 +1,6 @@
 # External consumer and NativeAOT probes
 
-These two .NET 10 executables share application code in
+These two executables, built for .NET 10 and .NET 11, share application code in
 `Runic.ExternalConsumer`, outside both DynamicData namespaces. One imports the
 Primitives flavor; the other imports the System.Reactive flavor. They are excluded
 from the production solution and package output.
@@ -19,9 +19,9 @@ the executable also checks the inferred observable element type.
 On the Runic desktop, use the SDK workspace's locked Nix shell. The script runs
 sequentially, with MSBuild limited to two nodes and parallel project builds
 disabled. Native compilation also uses the SDK's `IlcSingleThreaded` option.
-`compile` checks both flavors against Primitives 8.4.0 and 9.0.0;
-`managed` also executes those four consumers. `native` publishes and executes
-both flavors against default Primitives 9.0.0 using the supplied host runtime ID.
+`compile` checks both flavors for `net10.0` and `net11.0` against the default
+Primitives 10.4.0; `managed` also executes those four consumers. `native`
+publishes and executes them with NativeAOT using the supplied host runtime ID.
 Native execution must happen on the target operating system and architecture.
 
 ```sh
