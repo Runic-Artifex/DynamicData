@@ -5,7 +5,8 @@
 		<TargetFramework>net10.0</TargetFramework>
 		<PlatformTarget>AnyCPU</PlatformTarget>
 		<IsPackable>false</IsPackable>
-		<NoWarn>$(NoWarn);CA1822;CA1001</NoWarn>
+		<!-- The benchmarks compare SortAndBind with the obsolete Sort().Bind() chain on purpose. -->
+		<NoWarn>$(NoWarn);CA1822;CA1001;CS0618</NoWarn>
 	</PropertyGroup>
 
 
