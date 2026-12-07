@@ -52,6 +52,8 @@ Outcome of each `Upstream review YYYY-MM` issue. The tables below include its it
 | #1073 (`ExpireAfter`, `ToObservableChangeSet` and list predicate-state `Filter` gates) | DD-043 |
 | #1208 (parallel `SubscribeMany` source errors, fork issue #47) | DD-047 |
 | #1209 (specialised `AsAggregator` source errors, fork issue #48) | DD-048 |
+| #1225, #1227 (`ChangeAwareList` insert before a pending `AddRange`, fork issue #56; the caller-list copy is fork only) | DD-050 |
+| #1233, #1234 (`SortAndBind` null checks, fork issue #57) | DD-051 |
 | #1099 | Existing behavior kept; concurrency tests enabled |
 | #896, #1196 (fork issue #4) | DD-007, DD-030 |
 | #1142, #1205, #1207 (fork issue #5) | DD-039 |
