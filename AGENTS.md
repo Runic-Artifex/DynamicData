@@ -10,8 +10,9 @@ issue against the current code before acting on it.
 
 - Keep Git history and upstream merge ancestry; upstream syncs are real merges
   of a pinned upstream commit (see the maintenance guide).
-- Keep .NET 10-only targets, the SDK pin in `global.json`, default Primitives
-  9.0.0 with 8.4.0 compatibility, both shared-source flavors (`REACTIVE_SHIM`),
+- Keep the `net10.0;net11.0` targets, the SDK pin in `global.json` (with the
+  .NET 10 runtime beside it), the Primitives 10.4.0 floor, both shared-source
+  flavors (`REACTIVE_SHIM`),
   TUnit and the branded `RunicArtifex.*` package IDs. Do not inherit enclosing
   workspace central package versions.
 - Keep the original MIT license and authorship.

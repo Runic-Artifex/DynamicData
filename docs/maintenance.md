@@ -70,21 +70,24 @@ node eng/upstream/test-review-issue.mjs
 ## Build and validation
 
 On the Runic desktop, run commands through the SDK workspace's locked shell from
-the repository root: `direnv exec <path-to>/runic-sdk <command>`. Build
-immediately before running each Primitives version's tests, because both builds
-share output paths, and finish with 9.0.0 before packing:
+the repository root: `direnv exec <path-to>/runic-sdk <command>`, once that shell
+provides the SDK in `global.json` (11.0.100) and the .NET 10.0.15 runtime;
+`bash eng/ci/check-dotnet.sh` checks both. Every test project runs on `net10.0`
+and `net11.0`. To test another Primitives 10.x version, build with
+`-p:ReactiveUIPrimitivesVersion=<version>` immediately before its tests, because
+the builds share output paths, and finish with the 10.4.0 default before packing:
 
 ```sh
-dotnet build src/DynamicData.sln -c Release -p:ReactiveUIPrimitivesVersion=8.4.0
-dotnet src/DynamicData.Tests/bin/Release/net10.0/DynamicData.Tests.dll --maximum-parallel-tests 8
-dotnet src/DynamicData.Reactive.Tests/bin/Release/net10.0/DynamicData.Reactive.Tests.dll --maximum-parallel-tests 8
-dotnet build src/DynamicData.sln -c Release -p:ReactiveUIPrimitivesVersion=9.0.0
-dotnet src/DynamicData.Tests/bin/Release/net10.0/DynamicData.Tests.dll --maximum-parallel-tests 8
-dotnet src/DynamicData.Reactive.Tests/bin/Release/net10.0/DynamicData.Reactive.Tests.dll --maximum-parallel-tests 8
+dotnet build src/DynamicData.sln -c Release -warnaserror
+for tfm in net10.0 net11.0; do
+  dotnet src/DynamicData.Tests/bin/Release/$tfm/DynamicData.Tests.dll --maximum-parallel-tests 8
+  dotnet src/DynamicData.Reactive.Tests/bin/Release/$tfm/DynamicData.Reactive.Tests.dll --maximum-parallel-tests 8
+done
 dotnet pack src/DynamicData.sln -c Release --no-build -o artifacts/packages
 ```
 
-Review both .NET 10 public API baselines when the surface changes. CI
+Review the .NET 10 and .NET 11 public API baselines of both flavors when the
+surface changes. CI
 ([ci-build.yml](../.github/workflows/ci-build.yml)) runs this matrix on Linux and
 Windows, then the [packaged acceptance gate](../eng/acceptance/README.md)
 (managed on both, NativeAOT on Linux). The [external consumer probes](../eng/verification/README.md)
