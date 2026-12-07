@@ -105,8 +105,8 @@ gives `10.0.0-runic.N`, and a stable release sets an exact version such as
 `10.0.0` for the one release commit; the next commit moves `main` to the next
 prerelease line (`10.1-runic.{height}` after `10.0.0`), so later pushes never
 produce the released version again. `10.0.0` was the first stable release and
-`10.0.1` its first fix release, set on `main` the same way; `main` then returns
-to `10.1-runic.{height}`. Earlier previews were GitHub
+`10.0.1` its first fix release, set on `main` the same way; `main` now produces
+`10.1.0-runic.N` again. Earlier previews were GitHub
 release assets only, under the IDs `Runic.DynamicData` and
 `Runic.DynamicData.Reactive`.
 
