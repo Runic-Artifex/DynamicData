@@ -481,17 +481,29 @@ public class SharedDeliveryQueueFixture
 
         // The child's first two notifications are delivered inline, leaving their places in the receipt order
         // behind. The child's next notification has to wait for its own place, after the parent's third.
-        var drainer = Task.Run(() => parent.OnNext(first), cancellationToken);
-        await parked.Task.WaitAsync(cancellationToken);
-        parent.OnNext(second);
-        child.OnNext(queuedChildValue);
-        parent.OnNext(third);
-        release.Set();
-        await parkedAgain.Task.WaitAsync(cancellationToken);
-        child.OnNext(laterChildValue);
+        // The observer blocks at both handshakes, so do not occupy a shared thread-pool worker.
+        var drainer = Task.Factory.StartNew(
+            () => parent.OnNext(first),
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default);
+        try
+        {
+            await parked.Task.WaitAsync(cancellationToken);
+            parent.OnNext(second);
+            child.OnNext(queuedChildValue);
+            parent.OnNext(third);
+            release.Set();
+            await parkedAgain.Task.WaitAsync(cancellationToken);
+            child.OnNext(laterChildValue);
+        }
+        finally
+        {
+            // Act (and release the drainer if an earlier step failed)
+            release.Set();
+            releaseAgain.Set();
+        }
 
-        // Act
-        releaseAgain.Set();
         await drainer.WaitAsync(cancellationToken);
 
         // Assert

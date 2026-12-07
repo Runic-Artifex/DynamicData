@@ -561,11 +561,9 @@ public static partial class SumEx
                             break;
 
                         case ListChangeReason.Clear:
-                            foreach (var item in values)
-                            {
-                                sum = subtract(sum, item.Value);
-                            }
-
+                            // An empty list sums to the seed: subtracting each stored projection would leave
+                            // floating-point rounding residue (upstream #1167).
+                            sum = seed;
                             values.Clear();
                             break;
 

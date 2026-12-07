@@ -503,5 +503,52 @@ public partial class SumFixture
 
             await Assert.That(results.RecordedValues[^1]).IsEqualTo(60F).Because("the nullable float sum of ages 10 + 20 + 30 is 60");
         }
+
+        [Test]
+        public async Task ItemIsRefreshed_SumReflectsMutatedValue()
+        {
+            using var source = new TestSourceCache<Person, string>(p => p.Name);
+            var person = new Person("A", 10);
+            source.AddOrUpdate(person);
+            using var subscription = source.Connect().Sum(p => p.Age).RecordValues(out var results);
+            person.Age = 40;
+            source.Refresh(person);
+            await Assert.That(results.RecordedValues).IsEquivalentTo(new[] { 10, 40 }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+            source.Remove(person.Name);
+            await Assert.That(results.RecordedValues[^1]).IsEqualTo(0);
+        }
+
+        [Test]
+        public async Task NullableItemIsRefreshed_SumReflectsMutatedValue()
+        {
+            using var source = new TestSourceCache<Person, string>(p => p.Name);
+            var person = new Person("A", new int?(10));
+            source.AddOrUpdate(person);
+            using var subscription = source.Connect().Sum(p => p.AgeNullable).RecordValues(out var results);
+            person.AgeNullable = null;
+            source.Refresh(person);
+            await Assert.That(results.RecordedValues).IsEquivalentTo(new[] { 10, 0 }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        }
+
+        [Test]
+        [Arguments(false)]
+        [Arguments(true)]
+        public async Task ItemIsMutatedWithoutRefresh_UpdateOrRemovalSubtractsStoredValue(bool update)
+        {
+            using var source = new TestSourceCache<Person, string>(person => person.Name);
+            using var subscription = source.Connect().Sum(person => person.Age).RecordValues(out var results);
+            var person = new Person("A", 10);
+            source.AddOrUpdate(person);
+            person.Age = 100;
+            if (update)
+            {
+                source.AddOrUpdate(new Person("A", 25));
+                await Assert.That(results.RecordedValues[^1]).IsEqualTo(25);
+            }
+
+            source.Remove("A");
+            await Assert.That(results.Error).IsNull();
+            await Assert.That(results.RecordedValues).IsEquivalentTo(update ? new[] { 10, 25, 0 } : new[] { 10, 0 }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        }
     }
 }

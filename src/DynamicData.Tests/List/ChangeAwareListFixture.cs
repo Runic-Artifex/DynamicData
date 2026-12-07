@@ -238,6 +238,45 @@ public class ChangeAwareListFixture
     }
 
     [Test]
+    public async Task ThrowWhenMoveDestinationEqualsCount()
+    {
+        var expected = Enumerable.Range(0, 3).ToArray();
+        _list.AddRange(expected);
+        _list.ClearChanges();
+
+        await Assert.That(() => _list.Move(0, 3)).Throws<ArgumentException>();
+
+        await Assert.That(_list).IsEquivalentTo(expected, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(_list.CaptureChanges().Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task ThrowWhenMoveOriginalEqualsCount()
+    {
+        var expected = Enumerable.Range(0, 3).ToArray();
+        _list.AddRange(expected);
+        _list.ClearChanges();
+
+        await Assert.That(() => _list.Move(3, 0)).Throws<ArgumentException>();
+
+        await Assert.That(_list).IsEquivalentTo(expected, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(_list.CaptureChanges().Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task ThrowWhenMovingInEmptyList()
+    {
+        var expected = Array.Empty<int>();
+        _list.AddRange(expected);
+        _list.ClearChanges();
+
+        await Assert.That(() => _list.Move(0, 0)).Throws<ArgumentException>();
+
+        await Assert.That(_list).IsEquivalentTo(expected, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(_list.CaptureChanges().Count).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task ThrowWhenRemovingItemOutsideOfBoundaries() => await Assert.That(() => _list.RemoveAt(0)).ThrowsExactly<ArgumentOutOfRangeException>();
 
     [Test]
