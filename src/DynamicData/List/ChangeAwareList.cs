@@ -120,7 +120,7 @@ public class ChangeAwareList<T> : IExtendedList<T>
     /// <exception cref="ArgumentNullException"><paramref name="collection" /> is null.</exception>
     public void AddRange(IEnumerable<T> collection)
     {
-        var args = new Change<T>(ListChangeReason.AddRange, collection, _innerList.Count);
+        var args = new Change<T>(ListChangeReason.AddRange, OwnedRange(collection), _innerList.Count);
 
         if (args.Range.Count == 0)
         {
@@ -235,7 +235,7 @@ public class ChangeAwareList<T> : IExtendedList<T>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="index" /> is less than 0.-or-<paramref name="index" /> is greater than <c>List&lt;T&gt;.Count</c>.</exception>
     public void InsertRange(IEnumerable<T> collection, int index)
     {
-        var args = new Change<T>(ListChangeReason.AddRange, collection, index);
+        var args = new Change<T>(ListChangeReason.AddRange, OwnedRange(collection), index);
         if (args.Range.Count == 0)
         {
             return;
@@ -468,35 +468,20 @@ public class ChangeAwareList<T> : IExtendedList<T>
         }
         else if (last.HasValue && last.Value.Reason == ListChangeReason.AddRange)
         {
-            // check whether the new item is in the specified range
+            // The pending range occupies [range.Index, range.Index + range.Count), so the item extends it only when it
+            // lands inside that span or directly after it. An item inserted before the range is not contiguous with it
+            // (the element at range.Index - 1 sits between them), and a range without a known index (the seeded
+            // constructor records -1) cannot be extended by position.
             var range = last.Value.Range;
+            var offset = index - range.Index;
 
-            var minimum = Math.Max(range.Index - 1, 0);
-            var maximum = range.Index + range.Count;
-            var isPartOfRange = index >= minimum && index <= maximum;
-
-            if (!isPartOfRange)
+            if (range.Index >= 0 && offset >= 0 && offset <= range.Count)
             {
-                _changes.Add(new Change<T>(ListChangeReason.Add, item, index));
+                range.Insert(offset, item);
             }
             else
             {
-                var insertPosition = index - range.Index;
-                if (insertPosition < 0)
-                {
-                    insertPosition = 0;
-                }
-                else if (insertPosition >= range.Count)
-                {
-                    insertPosition = range.Count;
-                }
-
-                range.Insert(insertPosition, item);
-
-                if (index < range.Index)
-                {
-                    range.SetStartingIndex(index);
-                }
+                _changes.Add(new Change<T>(ListChangeReason.Add, item, index));
             }
         }
         else
@@ -642,4 +627,14 @@ public class ChangeAwareList<T> : IExtendedList<T>
 
         OnSetItem(index, item, previous);
     }
+
+    /// <summary>
+    /// Returns a list the recorded range can own. <see cref="RangeChange{T}"/> keeps a <see cref="List{T}"/> it is given,
+    /// and a later insert in the same batch extends the pending range, so a caller's list is copied rather than aliased.
+    /// Other sequences are already copied by <see cref="RangeChange{T}"/>.
+    /// </summary>
+    /// <param name="collection">The items being added.</param>
+    /// <returns>A sequence the range can keep.</returns>
+    private static IEnumerable<T> OwnedRange(IEnumerable<T> collection) =>
+        collection is List<T> list ? new List<T>(list) : collection;
 }
