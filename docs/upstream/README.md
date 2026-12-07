@@ -55,6 +55,8 @@ Outcome of each `Upstream review YYYY-MM` issue. The tables below include its it
 | #1073 (`ExpireAfter`, `ToObservableChangeSet` and list predicate-state `Filter` gates) | DD-043 |
 | #1208 (parallel `SubscribeMany` source errors, fork issue #47) | DD-047 |
 | #1209 (specialised `AsAggregator` source errors, fork issue #48) | DD-048 |
+| #1225, #1227 (`ChangeAwareList` insert before a pending `AddRange`, fork issue #56; the caller-list copy is fork only) | DD-050 |
+| #1233, #1234 (`SortAndBind` null checks, fork issue #57) | DD-051 |
 | #1099 | Existing behavior kept; concurrency tests enabled |
 | #896, #1196 (fork issue #4) | DD-007, DD-030 |
 | #1142, #1205, #1207 (fork issue #5) | DD-039 |
@@ -64,16 +66,11 @@ Outcome of each `Upstream review YYYY-MM` issue. The tables below include its it
 | #1235 (fixes #1156) | DD-019 (already the fork's behaviour) |
 | #1224 (serialized static `Or`/`And`/`Except`/`Xor`) | Already the fork's behaviour: the static cache combiner delivers through a `DeliveryQueue`; upstream's regression test passes in both flavours |
 | #1229/#1230 (`RefCountDisposable`), #1231/#1232 (`SourceList` subject disposal) | Already the fork's behaviour since the Primitives migration (DD-002, DD-003) |
-| #1233/#1234 (null checks), except `SortAndBind`'s `targetList`/`comparer` | Already in the fork; the rest is fork issue #57 |
+| #1233/#1234 (null checks), except `SortAndBind`'s `targetList`/`comparer` | Already in the fork; the rest is DD-051 (fork issue #57) |
 
 ## Open gaps
 
-The 2026-11 gaps, #47 (#1208) and #48 (#1209), are adopted as DD-047 and DD-048. From the 2026-12 review:
-
-| Upstream items | Fork issue | Recommendation |
-| --- | --- | --- |
-| #1225, #1227 (open PR): `ChangeAwareList` merges an insert one slot before a pending `AddRange`; also the seeded-list case and `RangeChange` aliasing the caller's list | [#56](https://github.com/Runic-Artifex/DynamicData/issues/56) | Port now: confirmed correctness bug in both flavours |
-| #1233, #1234 (open PR): `SortAndBind` with a target list does not check `targetList` and `comparer` | [#57](https://github.com/Runic-Artifex/DynamicData/issues/57) | Port with the next sync; low priority |
+None after the 2026-12 review: the 2026-11 gaps #47 (#1208) and #48 (#1209) are DD-047 and DD-048, and the 2026-12 gaps #56 (#1225) and #57 (#1233) are DD-050 and DD-051.
 
 ## Deferred
 

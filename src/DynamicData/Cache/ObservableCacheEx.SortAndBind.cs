@@ -259,6 +259,8 @@ public static partial class ObservableCacheEx
         where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(targetList);
+        ArgumentNullException.ThrowIfNull(comparer);
 
         return new SortAndBind<TObject, TKey>(source, comparer, options, targetList).Run();
     }
@@ -314,8 +316,14 @@ public static partial class ObservableCacheEx
         IObservable<IComparer<TObject>> comparerChanged,
         SortAndBindOptions options)
         where TObject : notnull
-        where TKey : notnull =>
-        new SortAndBind<TObject, TKey>(source, comparerChanged, options, targetList).Run();
+        where TKey : notnull
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(targetList);
+        ArgumentNullException.ThrowIfNull(comparerChanged);
+
+        return new SortAndBind<TObject, TKey>(source, comparerChanged, options, targetList).Run();
+    }
 
     /// <summary>
     /// Provides an overload of <c>SortAndBind</c> for the supplied arguments.
@@ -387,6 +395,7 @@ public static partial class ObservableCacheEx
         where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(comparer);
 
         // allow options to set initial capacity for efficiency
         var observableCollection = options.InitialCapacity > 0
@@ -433,6 +442,9 @@ public static partial class ObservableCacheEx
         where TObject : notnull
         where TKey : notnull
     {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(comparerChanged);
+
         // allow options to set initial capacity for efficiency
         var observableCollection = options.InitialCapacity > 0
             ? new ObservableCollectionExtended<TObject>(new List<TObject>(options.InitialCapacity))
