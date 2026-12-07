@@ -10,6 +10,18 @@ http_missing() {
   exit 1
 }
 
+# MOCK_GH_<NAME>_LAG=N: the first N reads of a just-written object answer 404,
+# as GitHub can shortly after a write.
+lagging() {
+  local name="$1"
+  local limit="$2"
+  local counter="$state_dir/lag-$name"
+  local count=0
+  [[ -f "$counter" ]] && count="$(cat "$counter")"
+  ((count < limit)) || return 1
+  printf '%s\n' "$((count + 1))" >"$counter"
+}
+
 ci_fixture() {
   local section="$1"
   local case_name="${MOCK_GH_CI_CASE:-successful-retry}"
@@ -67,6 +79,7 @@ if [[ "$1" == 'api' ]]; then
       exit 0
     fi
     if [[ -f "$state_dir/tag" ]]; then
+      lagging tag "${MOCK_GH_TAG_LAG:-0}" && http_missing
       target="$(cat "$state_dir/tag")"
       printf '{"object":{"type":"commit","sha":"%s"}}\n' "$target"
       exit 0
@@ -150,6 +163,7 @@ PY
   fi
   if [[ "$endpoint" == *'/releases/1' && " $* " == *' --method PATCH '* ]]; then
     [[ -f "$state_dir/tag" ]] || exit 1
+    lagging publish "${MOCK_GH_PUBLISH_LAG:-0}" && http_missing
     touch "$state_dir/published"
     exit 0
   fi

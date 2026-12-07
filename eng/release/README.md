@@ -33,7 +33,10 @@ release. The draft's prerelease flag is checked before and after the upload.
 The publish command refuses every existing tag or release,
 creates a draft targeted at that SHA, uploads the exact two assets, downloads
 them for byte comparison, creates and resolves a new non-force tag at that SHA,
-and only then publishes the draft. The release carries generated release notes;
+and only then publishes the draft. Reading the new tag and publishing the draft
+retry an HTTP 404 up to six times, five seconds apart, because GitHub can briefly
+answer 404 for an object it has just created (release run 47885397606 stopped
+there with the draft and tag in place). The release carries generated release notes;
 it is where the fork's release notes live. It uses the
 current `GITHUB_REPOSITORY` explicitly for every GitHub operation. GitHub
 publishing is restricted to a clean checkout of maintained `main` at

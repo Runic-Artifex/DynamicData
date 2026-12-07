@@ -15,6 +15,9 @@ readonly NUGET_PUSH_SOURCE='https://api.nuget.org/v3/index.json'
 NUGET_HELPER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/nuget.py"
 readonly NUGET_HELPER
 readonly VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+# GitHub can answer 404 for a tag or release for a few seconds after creating it.
+readonly GH_CONSISTENCY_ATTEMPTS=6
+readonly GH_CONSISTENCY_DELAY="${RELEASE_GH_RETRY_DELAY:-5}"
 TEMP_FILES=()
 
 cleanup() {
@@ -405,12 +408,34 @@ if failed:
 PY
 }
 
+# `gh api` for an object this run has just created: retries only HTTP 404, which
+# GitHub can return briefly after the write, and prints the successful response.
+gh_api_after_write() {
+  local response errors attempt
+  response="$(mktemp)"
+  errors="$(mktemp)"
+  TEMP_FILES+=("$response" "$errors")
+  for ((attempt = 1; ; attempt++)); do
+    if "$GH_BIN" api "$@" >"$response" 2>"$errors"; then
+      cat "$response"
+      return 0
+    fi
+    if ((attempt >= GH_CONSISTENCY_ATTEMPTS)) || ! grep -qE 'HTTP 404|404 Not Found' "$errors"; then
+      cat "$errors" >&2
+      return 1
+    fi
+    printf 'release-assets: GitHub answered 404 just after the write (attempt %d of %d); retrying in %ss.\n' \
+      "$attempt" "$GH_CONSISTENCY_ATTEMPTS" "$GH_CONSISTENCY_DELAY" >&2
+    sleep "$GH_CONSISTENCY_DELAY"
+  done
+}
+
 verify_tag_target() {
   local tag="$1"
   local tag_json
   tag_json="$(mktemp)"
   TEMP_FILES+=("$tag_json")
-  "$GH_BIN" api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >"$tag_json"
+  gh_api_after_write "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >"$tag_json"
 
   python3 - "$tag_json" "$GITHUB_SHA" <<'PY'
 import json
@@ -508,7 +533,7 @@ PY
 
 publish_draft() {
   local release_id="$1"
-  "$GH_BIN" api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" \
+  gh_api_after_write --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" \
     -F draft=false >/dev/null
 }
 

@@ -185,6 +185,7 @@ run_publish() {
     GITHUB_SHA="$sha" \
     GITHUB_TOKEN='test-token' \
     RELEASE_ALLOW_LOCAL_PUBLISH=1 \
+    RELEASE_GH_RETRY_DELAY=0 \
     "$@"
 }
 
@@ -208,6 +209,18 @@ run_publish "$published" bash "$helper" publish "$valid"
 [[ "$(find "$published/assets" -maxdepth 1 -type f -name '*.nupkg' | wc -l)" == '2' ]] ||
   fail 'publish did not upload the exact package pair'
 [[ "$(cat "$published/prerelease")" == 'true' ]] || fail 'prerelease version was not published as a GitHub prerelease'
+
+# GitHub can answer 404 for a tag or release just after creating it.
+lagging_tag="$scratch/lagging-tag"
+mkdir -p "$lagging_tag"
+run_publish "$lagging_tag" env MOCK_GH_TAG_LAG=2 MOCK_GH_PUBLISH_LAG=2 bash "$helper" publish "$valid" >"$scratch/output" 2>&1 ||
+  { cat "$scratch/output" >&2; fail 'publish did not retry a 404 just after creating the tag and draft'; }
+[[ -f "$lagging_tag/published" ]] || fail 'draft was not published after transient 404s'
+grep -qF 'attempt 2 of 6' "$scratch/output" || fail 'transient 404 retries were not reported'
+missing_tag="$scratch/missing-tag"
+mkdir -p "$missing_tag"
+expect_failure 'tag still missing after every retry' run_publish "$missing_tag" env MOCK_GH_TAG_LAG=6 bash "$helper" publish "$valid"
+[[ ! -f "$missing_tag/published" ]] || fail 'draft was published although its tag never resolved'
 
 # A stable version (no prerelease label) becomes a regular GitHub release.
 stable_valid="$scratch/stable-valid"
