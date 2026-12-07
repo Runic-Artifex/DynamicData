@@ -477,7 +477,7 @@ public static class ListEx
         var current = source.Item.CurrentIndex;
         var previous = source.Item.PreviousIndex;
 
-        return (current >= startIndex && current <= endIndex) || (previous >= startIndex && previous <= endIndex);
+        return (current >= startIndex && current <= endIndex) && (previous >= startIndex && previous <= endIndex);
     }
 
     /// <summary>
