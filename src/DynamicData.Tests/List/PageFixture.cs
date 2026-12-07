@@ -60,6 +60,84 @@ public class PageFixture : IDisposable
     }
 
     [Test]
+    public async Task MoveOutOfPageAtUpperBoundary()
+    {
+        var people = _generator.Take(100).ToArray();
+        _source.AddRange(people);
+        _requestSubject.OnNext(new PageRequest(1, 25));
+
+        _source.Move(0, 25);
+
+        await Assert.That(_results.Exception).IsNull();
+        await Assert.That(_results.Data.Items).IsEquivalentTo(_source.Items.Skip(0).Take(25), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task MoveIntoPageAtUpperBoundary()
+    {
+        var people = _generator.Take(100).ToArray();
+        _source.AddRange(people);
+        _requestSubject.OnNext(new PageRequest(1, 25));
+
+        _source.Move(25, 0);
+
+        await Assert.That(_results.Exception).IsNull();
+        await Assert.That(_results.Data.Items).IsEquivalentTo(_source.Items.Skip(0).Take(25), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task MoveOutOfPageAtLowerBoundary()
+    {
+        var people = _generator.Take(100).ToArray();
+        _source.AddRange(people);
+        _requestSubject.OnNext(new PageRequest(2, 25));
+
+        _source.Move(25, 24);
+
+        await Assert.That(_results.Exception).IsNull();
+        await Assert.That(_results.Data.Items).IsEquivalentTo(_source.Items.Skip(25).Take(25), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task MoveIntoPageAtLowerBoundary()
+    {
+        var people = _generator.Take(100).ToArray();
+        _source.AddRange(people);
+        _requestSubject.OnNext(new PageRequest(2, 25));
+
+        _source.Move(24, 25);
+
+        await Assert.That(_results.Exception).IsNull();
+        await Assert.That(_results.Data.Items).IsEquivalentTo(_source.Items.Skip(25).Take(25), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task MoveFromFirstToLastIndexInPage()
+    {
+        var people = _generator.Take(100).ToArray();
+        _source.AddRange(people);
+        _requestSubject.OnNext(new PageRequest(2, 25));
+
+        _source.Move(25, 49);
+
+        await Assert.That(_results.Exception).IsNull();
+        await Assert.That(_results.Data.Items).IsEquivalentTo(_source.Items.Skip(25).Take(25), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task MoveFromLastToFirstIndexInPage()
+    {
+        var people = _generator.Take(100).ToArray();
+        _source.AddRange(people);
+        _requestSubject.OnNext(new PageRequest(2, 25));
+
+        _source.Move(49, 25);
+
+        await Assert.That(_results.Exception).IsNull();
+        await Assert.That(_results.Data.Items).IsEquivalentTo(_source.Items.Skip(25).Take(25), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task MoveToNextPage()
     {
         var people = _generator.Take(100).ToArray();
