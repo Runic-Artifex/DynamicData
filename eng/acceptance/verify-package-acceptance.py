@@ -123,7 +123,8 @@ def verify_graph(project: Path, framework: str, package: str, version: str, prim
     projects = [name for name, (_, library) in libraries.items() if library.get("type") == "project"]
     if projects:
         raise ValueError(f"{project} resolved project inputs instead of packages: {projects}")
-    if list(assets["targets"]) != [framework]:
+    # A NativeAOT restore adds the runtime-specific target "<framework>/<rid>" beside the framework itself.
+    if {target.split("/", 1)[0] for target in assets["targets"]} != {framework}:
         raise ValueError(f"{project} restored {sorted(assets['targets'])} instead of only {framework}")
     target = assets["targets"][framework]
     if f"{package}/{version}" not in target:
