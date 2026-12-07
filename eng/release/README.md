@@ -2,13 +2,13 @@
 
 `release-assets.sh` is the narrow gate used by the manual package-release
 workflow ([`release.yml`](../../.github/workflows/release.yml)). It accepts only
-the two default `9.0.0` branded packages:
+the two default `10.4.0` branded packages:
 
 - `RunicArtifex.DynamicData.<version>.nupkg`, with one `ReactiveUI.Primitives`
-  dependency declared at `9.0.0` (NuGet's minimum `9.0.0`).
+  dependency declared at `10.4.0` (NuGet's minimum `10.4.0`) for each framework.
 - `RunicArtifex.DynamicData.Reactive.<version>.nupkg`, with one
-  `ReactiveUI.Primitives.Reactive` dependency declared at `9.0.0` (NuGet's
-  minimum `9.0.0`).
+  `ReactiveUI.Primitives.Reactive` dependency declared at `10.4.0` (NuGet's
+  minimum `10.4.0`) for each framework.
 
 Earlier previews were published only as GitHub release assets, under the IDs
 `Runic.DynamicData` and `Runic.DynamicData.Reactive`. Those assets stay as they
@@ -16,7 +16,8 @@ are; nuget.org has only the `RunicArtifex.*` IDs.
 
 ## Package checks
 
-The pair must have the same version, a `net10.0` dependency group, MIT license,
+The pair must have the same version, exactly the `net10.0` and `net11.0`
+libraries with one dependency group each, MIT license,
 and repository URL and commit matching the current workflow repository and
 `GITHUB_SHA`. The fork attribution is checked too: authors exactly
 `Roland Pheasant, Runic Artifex`, no `<owners>` element (nuget.org takes owners
@@ -40,7 +41,7 @@ publishing is restricted to a clean checkout of maintained `main` at
 `GITHUB_SHA`; it also verifies that `main` remains the current default branch.
 Before it creates a draft, the workflow requires a
 completed successful Build workflow at that exact SHA, with the latest result of
-each Linux/Windows and 8.4.0/9.0.0 matrix job succeeding. It intentionally does
+each Linux/Windows and Primitives matrix job (10.4.0) succeeding. It intentionally does
 not rerun CI; the maintained default branch is the supported release source.
 `check` runs the same GitHub checks read-only.
 

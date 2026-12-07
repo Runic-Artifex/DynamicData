@@ -21,28 +21,25 @@ mkdir -p "$output"
   uname -sm
 } > "$output/$mode-environment.txt"
 
-versions=(8.4.0 9.0.0)
-if [[ "$mode" == native ]]; then
-  versions=(9.0.0)
-fi
-for version in "${versions[@]}"; do
+version=10.4.0
+for framework in net10.0 net11.0; do
   for flavor in Primitives Reactive; do
     name="${flavor}Consumer"
     project="eng/verification/$name/$name.csproj"
-    prefix="$output/$mode-$flavor-$version"
+    prefix="$output/$mode-$flavor-$framework-$version"
     if [[ "$mode" == native ]]; then
-      publish="$output/native/$flavor"
-      dotnet publish "$project" -c Release -r "$2" --self-contained true \
+      publish="$output/native/$framework/$flavor"
+      dotnet publish "$project" -c Release -r "$2" --self-contained true -p:TargetFramework="$framework" \
         -p:PublishAot=true -p:ReactiveUIPrimitivesVersion="$version" \
         -p:BuildInParallel=false -p:IlcSingleThreaded=true -m:2 -o "$publish" 2>&1 | tee "$prefix-build.log"
       executable="$publish/$name"
       if [[ "$2" == win-* ]]; then executable+=.exe; fi
       "$executable" 2>&1 | tee "$prefix-run.log"
     else
-      dotnet build "$project" -c Release -p:ReactiveUIPrimitivesVersion="$version" \
+      dotnet build "$project" -c Release -p:TargetFramework="$framework" -p:ReactiveUIPrimitivesVersion="$version" \
         -p:BuildInParallel=false -m:2 2>&1 | tee "$prefix-build.log"
       if [[ "$mode" == managed ]]; then
-        dotnet "eng/verification/$name/bin/Release/net10.0/$name.dll" 2>&1 | tee "$prefix-run.log"
+        dotnet "eng/verification/$name/bin/Release/$framework/$name.dll" 2>&1 | tee "$prefix-run.log"
       fi
     fi
   done

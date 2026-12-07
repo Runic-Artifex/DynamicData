@@ -12,7 +12,10 @@
     <repository type="git" url="https://github.com/@REPOSITORY@" commit="@SHA@" />
     <dependencies>
       <group targetFramework="net10.0">
-        <dependency id="ReactiveUI.Primitives" version="9.0.0" />
+        <dependency id="ReactiveUI.Primitives" version="10.4.0" />
+      </group>
+      <group targetFramework="net11.0">
+        <dependency id="ReactiveUI.Primitives" version="10.4.0" />
       </group>
     </dependencies>
   </metadata>

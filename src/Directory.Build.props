@@ -2,7 +2,7 @@
 
 <Project>
   <PropertyGroup>
-    <ReactiveUIPrimitivesVersion Condition="'$(ReactiveUIPrimitivesVersion)' == ''">9.0.0</ReactiveUIPrimitivesVersion>
+    <ReactiveUIPrimitivesVersion Condition="'$(ReactiveUIPrimitivesVersion)' == ''">10.4.0</ReactiveUIPrimitivesVersion>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1701;1702;1705;VSX1000;CA1510</NoWarn>
     <Platform>AnyCPU</Platform>
