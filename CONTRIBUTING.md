@@ -22,7 +22,7 @@ dotnet pack src/DynamicData.sln -c Release --no-build -o artifacts/packages
 
 `RunicArtifex.DynamicData` uses ReactiveUI.Primitives directly; `RunicArtifex.DynamicData.Reactive`
 compiles the shared implementation with System.Reactive conventions. Preserve both
-flavors when changing shared operators. The dependency is Primitives 10.4.0, the
+flavors when changing shared operators. The dependency is Primitives 10.4.1, the
 floor ReactiveUI 28.1 requires; `-p:ReactiveUIPrimitivesVersion=<version>` builds
 against a newer 10.x.
 

@@ -7,7 +7,7 @@ set -euo pipefail
 
 readonly PACKAGE_ID='RunicArtifex.DynamicData'
 readonly REACTIVE_PACKAGE_ID='RunicArtifex.DynamicData.Reactive'
-readonly DEFAULT_PRIMITIVES_VERSION='10.4.0'
+readonly DEFAULT_PRIMITIVES_VERSION='10.4.1'
 # The library target frameworks every package must contain, each with one dependency group.
 readonly LIBRARY_FRAMEWORKS='net10.0 net11.0'
 readonly BUILD_WORKFLOW_PATH='.github/workflows/ci-build.yml'
@@ -382,7 +382,7 @@ path = sys.argv[1]
 expected = {
     f'build ({os}, {primitives})'
     for os in ('ubuntu-latest', 'windows-latest')
-    for primitives in ('10.4.0',)
+    for primitives in ('10.4.1',)
 }
 try:
     pages = json.load(open(path, encoding='utf-8'))

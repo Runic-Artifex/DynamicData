@@ -75,7 +75,7 @@ provides the SDK in `global.json` (11.0.100) and the .NET 10.0.15 runtime;
 `bash eng/ci/check-dotnet.sh` checks both. Every test project runs on `net10.0`
 and `net11.0`. To test another Primitives 10.x version, build with
 `-p:ReactiveUIPrimitivesVersion=<version>` immediately before its tests, because
-the builds share output paths, and finish with the 10.4.0 default before packing:
+the builds share output paths, and finish with the 10.4.1 default before packing:
 
 ```sh
 dotnet build src/DynamicData.sln -c Release -warnaserror

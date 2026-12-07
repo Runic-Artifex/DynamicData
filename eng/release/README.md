@@ -2,13 +2,13 @@
 
 `release-assets.sh` is the narrow gate used by the manual package-release
 workflow ([`release.yml`](../../.github/workflows/release.yml)). It accepts only
-the two default `10.4.0` branded packages:
+the two default `10.4.1` branded packages:
 
 - `RunicArtifex.DynamicData.<version>.nupkg`, with one `ReactiveUI.Primitives`
-  dependency declared at `10.4.0` (NuGet's minimum `10.4.0`) for each framework.
+  dependency declared at `10.4.1` (NuGet's minimum `10.4.1`) for each framework.
 - `RunicArtifex.DynamicData.Reactive.<version>.nupkg`, with one
-  `ReactiveUI.Primitives.Reactive` dependency declared at `10.4.0` (NuGet's
-  minimum `10.4.0`) for each framework.
+  `ReactiveUI.Primitives.Reactive` dependency declared at `10.4.1` (NuGet's
+  minimum `10.4.1`) for each framework.
 
 Earlier previews were published only as GitHub release assets, under the IDs
 `Runic.DynamicData` and `Runic.DynamicData.Reactive`. Those assets stay as they
@@ -44,7 +44,7 @@ publishing is restricted to a clean checkout of maintained `main` at
 `GITHUB_SHA`; it also verifies that `main` remains the current default branch.
 Before it creates a draft, the workflow requires a
 completed successful Build workflow at that exact SHA, with the latest result of
-each Linux/Windows and Primitives matrix job (10.4.0) succeeding. It intentionally does
+each Linux/Windows and Primitives matrix job (10.4.1) succeeding. It intentionally does
 not rerun CI; the maintained default branch is the supported release source.
 `check` runs the same GitHub checks read-only.
 
