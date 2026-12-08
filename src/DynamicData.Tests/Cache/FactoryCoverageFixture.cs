@@ -99,24 +99,15 @@ public class FactoryCoverageFixture
     public async Task CacheAsyncFactoryDisposalCancelsToken()
     {
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var factoryTask = new TaskCompletionSource();
         var notifications = 0;
 
         var changes = ObservableChangeSet.Create<Person, string>(
-            async (cache, token) =>
+            (cache, token) =>
             {
-                try
-                {
-                    started.TrySetResult(token);
-                    using var registration = token.Register(static state => ((TaskCompletionSource)state!).TrySetResult(), cancelled);
-                    await Task.Delay(Timeout.InfiniteTimeSpan, token);
-                    cache.AddOrUpdate(new Person("Never", 5));
-                }
-                finally
-                {
-                    exited.TrySetResult();
-                }
+                started.TrySetResult(token);
+                _ = token.Register(static state => ((TaskCompletionSource)state!).TrySetCanceled(), factoryTask);
+                return factoryTask.Task;
             },
             static item => item.Name);
 
@@ -126,13 +117,13 @@ public class FactoryCoverageFixture
             () => Interlocked.Increment(ref notifications));
 
         var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        subscription.Dispose();
-        await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        await exited.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         await Assert.That(token.CanBeCanceled).IsTrue();
-        await Assert.That(token.IsCancellationRequested).IsTrue();
-        await Assert.That(Volatile.Read(ref notifications)).IsEqualTo(0);
+        await Assert.That(token.IsCancellationRequested).IsFalse();
+
+        subscription.Dispose();
+
+        await AssertDisposalCancelledFactory(factoryTask.Task, Volatile.Read(ref notifications), token);
     }
 
     [Test]
@@ -219,24 +210,15 @@ public class FactoryCoverageFixture
     public async Task ListAsyncFactoryDisposalCancelsToken()
     {
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var factoryTask = new TaskCompletionSource();
         var notifications = 0;
 
         var changes = ObservableChangeSet.Create<int>(
-            async (list, token) =>
+            (list, token) =>
             {
-                try
-                {
-                    started.TrySetResult(token);
-                    using var registration = token.Register(static state => ((TaskCompletionSource)state!).TrySetResult(), cancelled);
-                    await Task.Delay(Timeout.InfiniteTimeSpan, token);
-                    list.Add(1);
-                }
-                finally
-                {
-                    exited.TrySetResult();
-                }
+                started.TrySetResult(token);
+                _ = token.Register(static state => ((TaskCompletionSource)state!).TrySetCanceled(), factoryTask);
+                return factoryTask.Task;
             });
 
         using var subscription = changes.Subscribe(
@@ -245,13 +227,25 @@ public class FactoryCoverageFixture
             () => Interlocked.Increment(ref notifications));
 
         var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        subscription.Dispose();
-        await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        await exited.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         await Assert.That(token.CanBeCanceled).IsTrue();
+        await Assert.That(token.IsCancellationRequested).IsFalse();
+
+        subscription.Dispose();
+
+        await AssertDisposalCancelledFactory(factoryTask.Task, Volatile.Read(ref notifications), token);
+    }
+
+    // The factories' tasks complete on the thread that cancels their token, inside Dispose, so their outcome reaches
+    // the operator before Dispose returns and these checks wait for no thread-pool work. A factory that awaits
+    // Task.Delay instead resumes on the thread pool (a cancelled Task.Delay runs its continuations asynchronously); a
+    // token registration it disposes on resuming can then remove one that the disposing thread has not run yet,
+    // which made the earlier form of these tests time out under load (issue 68).
+    private static async Task AssertDisposalCancelledFactory(Task factoryTask, int notifications, CancellationToken token)
+    {
         await Assert.That(token.IsCancellationRequested).IsTrue();
-        await Assert.That(Volatile.Read(ref notifications)).IsEqualTo(0);
+        await Assert.That(factoryTask.IsCanceled).IsTrue();
+        await Assert.That(notifications).IsEqualTo(0).Because("the cancelled factory task completes after unsubscription and is ignored");
     }
 
     private static IEnumerable<int> GetCurrentItems(IChangeSet<int> changeSet) =>
