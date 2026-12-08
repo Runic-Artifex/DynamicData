@@ -7,7 +7,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 
-  <!-- ReactiveUIPrimitivesVersion (Directory.Build.props) selects the Primitives version; the default 10.4.0 is the floor. -->
+  <!-- ReactiveUIPrimitivesVersion (Directory.Build.props) selects the Primitives version; the default 10.4.1 is the floor. -->
   <ItemGroup>
     <!-- Referenced from Directory.Build.props, not as a GlobalPackageReference: that would drop the
          buildTransitive targets SourceLink needs to embed the repository commit in packages. -->

@@ -21,7 +21,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         # The shipped floor. Add the newest 10.x patch as a second leg (and to the release guard) once D038 allows it.
-        primitives: ['10.4.0']
+        primitives: ['10.4.1']
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -42,7 +42,7 @@ jobs:
         shell: bash
         run: bash eng/ci/check-dotnet.sh
       - name: Test upstream maintenance fixtures
-        if: runner.os == 'Linux' && matrix.primitives == '10.4.0'
+        if: runner.os == 'Linux' && matrix.primitives == '10.4.1'
         shell: bash
         run: |
           node eng/upstream/test-collect-inventory.mjs
@@ -76,7 +76,7 @@ jobs:
           dotnet src/DynamicData.Reactive.Tests/bin/Release/net11.0/DynamicData.Reactive.Tests.dll --maximum-parallel-tests 8 --results-directory artifacts/tests/reactive-net11.0 2>&1 | Tee-Object artifacts/tests/reactive-net11.0/console.log
           exit $LASTEXITCODE
       - name: Pack current Primitives packages
-        if: matrix.primitives == '10.4.0'
+        if: matrix.primitives == '10.4.1'
         run: dotnet pack src/DynamicData.sln -c Release --no-build -o artifacts/packages
       - name: Upload tests and packages
         id: upload
@@ -124,7 +124,7 @@ jobs:
               throw "Missing test output for $flavor."
             }
           }
-          if ($env:PRIMITIVES_VERSION -eq '10.4.0') {
+          if ($env:PRIMITIVES_VERSION -eq '10.4.1') {
             foreach ($id in @('RunicArtifex.DynamicData', 'RunicArtifex.DynamicData.Reactive')) {
               $packages = @(Get-ChildItem (Join-Path $download packages) -Filter "$id.*.nupkg" |
                 Where-Object { $id -ne 'RunicArtifex.DynamicData' -or $_.Name -notlike 'RunicArtifex.DynamicData.Reactive.*' })
@@ -161,7 +161,7 @@ jobs:
       - name: Download the matching 10.4 package pair
         uses: ./.github/actions/download-artifact
         with:
-          name: dynamicdata-${{ matrix.os }}-10.4.0
+          name: dynamicdata-${{ matrix.os }}-10.4.1
           path: artifacts/input
           digest-mismatch: error
       - name: Run managed packaged application acceptance
@@ -225,7 +225,7 @@ jobs:
       - name: Download the matching Linux 10.4 package pair
         uses: ./.github/actions/download-artifact
         with:
-          name: dynamicdata-ubuntu-latest-10.4.0
+          name: dynamicdata-ubuntu-latest-10.4.1
           path: artifacts/input
           digest-mismatch: error
       - name: Run NativeAOT packaged application acceptance

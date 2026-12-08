@@ -62,7 +62,7 @@ Use the release tag, version and hashes copied from the immutable GitHub release
 record. The same packages are on nuget.org, but nuget.org adds its repository
 signature, so its copies have different hashes; the GitHub release assets are the
 reference bytes for this gate. The published packages declare the shipping `ReactiveUI.Primitives`
-`10.4.0` cohort, so packaged managed and native acceptance each run that cohort
+`10.4.1` cohort, so packaged managed and native acceptance each run that cohort
 in both flavors, for a `net10.0` and a `net11.0` consumer. This gate must never
 force a package downgrade or suppress `NU1605` to claim support for an older
 Primitives generation.

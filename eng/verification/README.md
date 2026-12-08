@@ -20,7 +20,7 @@ On the Runic desktop, use the SDK workspace's locked Nix shell. The script runs
 sequentially, with MSBuild limited to two nodes and parallel project builds
 disabled. Native compilation also uses the SDK's `IlcSingleThreaded` option.
 `compile` checks both flavors for `net10.0` and `net11.0` against the default
-Primitives 10.4.0; `managed` also executes those four consumers. `native`
+Primitives 10.4.1; `managed` also executes those four consumers. `native`
 publishes and executes them with NativeAOT using the supplied host runtime ID.
 Native execution must happen on the target operating system and architecture.
 
