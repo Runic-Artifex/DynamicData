@@ -18,7 +18,8 @@ jobs:
   packages:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Build (~4 min) and four test runs (net10.0 and net11.0 per flavour, ~9.5 min each) take ~42 min.
+    timeout-minutes: 75
     permissions:
       actions: read
       contents: read
