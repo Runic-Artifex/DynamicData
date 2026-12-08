@@ -25,7 +25,7 @@ NUGET_ORG = "https://api.nuget.org/v3/index.json"
 # The library targets of both packages; each consumer is built, run (managed) or published (NativeAOT) for each.
 FRAMEWORKS = ("net10.0", "net11.0")
 # The shipping ReactiveUI.Primitives cohort (src/Directory.Build.props).
-PRIMITIVES_VERSION = "10.4.0"
+PRIMITIVES_VERSION = "10.4.1"
 
 
 def digest(path: Path) -> str:

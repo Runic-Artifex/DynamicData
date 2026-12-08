@@ -21,7 +21,7 @@ mkdir -p "$output"
   uname -sm
 } > "$output/$mode-environment.txt"
 
-version=10.4.0
+version=10.4.1
 for framework in net10.0 net11.0; do
   for flavor in Primitives Reactive; do
     name="${flavor}Consumer"
