@@ -109,8 +109,8 @@ gives `10.0.0-runic.N`, and a stable release sets an exact version such as
 prerelease line (`10.1-runic.{height}` after `10.0.0`), so later pushes never
 produce the released version again. `10.0.0` was the first stable release and
 `10.0.1` its first fix release, set on `main` the same way. `11.0.0`, the
-ReactiveUI.Primitives 10.4 and `net10.0;net11.0` major, follows the same steps;
-`main` then returns to `11.1-runic.{height}`. Earlier previews were GitHub
+ReactiveUI.Primitives 10.4 and `net10.0;net11.0` major, followed the same steps;
+`main` now produces `11.1.0-runic.N`. Earlier previews were GitHub
 release assets only, under the IDs `Runic.DynamicData` and
 `Runic.DynamicData.Reactive`.
 
